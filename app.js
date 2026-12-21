@@ -80,7 +80,7 @@
     updateSummary();
     roomsEl.innerHTML = rooms.map(room => {
       const occupied = !!room.occupied, changing = busy.has(room.id);
-      return `<article class="room ${occupied ? "occupied" : "available"}">
+      return `<article class="room ${occupied ? "occupied" : "available"}" data-room="${room.id}">
         <div class="room-top"><div><p class="eyebrow">${room.name}</p><h3>${occupied ? "Tem gente tomando banho" : "Chuveiro livre"}</h3></div>
           <span class="status ${occupied ? "status-busy" : "status-free"}"><i></i>${occupied ? "EM USO" : "LIVRE"}</span></div>
         ${showerAvatar(occupied)}
