@@ -11,6 +11,7 @@
   const avatarPicker = $("avatar-picker"), notificationButton = $("enable-notifications");
 
   let supabase = null, rooms = [], queue = [], busy = new Set(), toastTimer;
+  let previousRoomStates = null;
   let myClientId = localStorage.getItem("banhoLivreClientId");
   if (!myClientId) {
     myClientId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -92,7 +93,7 @@
     roomsEl.querySelectorAll("button[data-id]").forEach(b => b.addEventListener("click", () => toggleRoom(Number(b.dataset.id))));
   }
 
-  function renderQueue() {
+  function renderQueue(wasReleased = false) {
     $("queue-count").textContent = `${queue.length} ${queue.length === 1 ? "NA FILA" : "NA FILA"}`;
     const mine = queue.find(q => q.client_id === myClientId);
     const index = mine ? queue.findIndex(q => q.client_id === myClientId) : -1;
@@ -115,7 +116,7 @@
         ${i === 0 ? `<span class="next-tag">PRÓXIMO</span>` : ""}
       </div>`).join("");
     }
-    checkMyTurn();
+    checkMyTurn(wasReleased);
   }
 
   function renderAvatarPicker() {
@@ -125,11 +126,14 @@
     }));
   }
 
-  function checkMyTurn() {
+  function checkMyTurn(wasReleased = false) {
+    // Só avisa quando uma suíte muda de ocupada para livre.
+    // Entrar em primeiro lugar enquanto já existe suíte livre não dispara aviso.
+    if (!wasReleased) return;
     const first = queue[0];
     const hasFree = rooms.some(r => !r.occupied);
     const isMyTurn = first && first.client_id === myClientId && hasFree;
-    if (!isMyTurn) { lastNotifiedTurn = ""; localStorage.removeItem("banhoLivreNotifiedTurn"); return; }
+    if (!isMyTurn) return;
     const turnKey = first.ticket_id;
     if (lastNotifiedTurn === turnKey) return;
     lastNotifiedTurn = turnKey; localStorage.setItem("banhoLivreNotifiedTurn", turnKey);
@@ -167,7 +171,9 @@
     if (r.error) throw r.error;
     if (q.error) throw q.error;
     rooms = r.data || []; queue = q.data || [];
-    renderRooms(); renderQueue();
+    const wasReleased = previousRoomStates !== null && rooms.some(room => previousRoomStates.get(room.id) === true && !room.occupied);
+    previousRoomStates = new Map(rooms.map(room => [room.id, !!room.occupied]));
+    renderRooms(); renderQueue(wasReleased);
   }
 
   async function toggleRoom(id) {
