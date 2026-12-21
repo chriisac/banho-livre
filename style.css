@@ -86,7 +86,5 @@ footer{display:flex;justify-content:space-between;gap:10px;margin:20px 3px 0;col
 .queue-label{font-size:12px;font-weight:700;color:#e8f0e9;flex:1}
 .next-tag{font-size:8px;font-weight:900;letter-spacing:.8px;color:#153a27;background:#aee9bf;padding:6px 8px;border-radius:30px}
 .queue-empty{padding:15px;border:1px dashed #3b5546;border-radius:12px;color:#8fa397;font-size:11px;text-align:center}
-.room-meta{position:absolute;top:auto;right:auto;bottom:64px;left:10px;z-index:4;display:flex;align-items:center;gap:6px;margin:0;padding:6px 9px;border:1px solid #9a625755;border-radius:30px;background:#241c1bdc;color:#f1c2b8;font-size:9px;line-height:1;pointer-events:none;backdrop-filter:blur(6px)}
-.room-meta strong{font-size:10px;color:#ffd0c8;white-space:nowrap}.room-meta span,.free-meta{color:#83998b}
 [hidden]{display:none!important}
 @media(max-width:480px){.queue-panel{padding:14px}.queue-heading h2{font-size:20px}.notify-button{flex:1}}
