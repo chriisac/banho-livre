@@ -12,6 +12,7 @@
 
   let supabase = null, rooms = [], queue = [], busy = new Set(), toastTimer;
   let previousRoomStates = null;
+  let loadPromise = null, refreshQueued = false, refreshTimer = null;
   let myClientId = localStorage.getItem("banhoLivreClientId");
   if (!myClientId) {
     myClientId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -62,14 +63,6 @@
     return `${seconds}s`;
   }
 
-  function timeAgo(iso) {
-    if (!iso) return "Ainda não atualizado";
-    const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-    if (sec < 5) return "Atualizado agora";
-    if (sec < 60) return `Atualizado há ${sec}s`;
-    return `Atualizado há ${Math.floor(sec / 60)}min`;
-  }
-
   function updateSummary() {
     const occupied = rooms.filter(r => r.occupied).length, free = rooms.length - occupied;
     if (!rooms.length) { summaryTitle.textContent = "Aguardando os banheiros"; summarySubtitle.textContent = "A situação aparecerá aqui."; }
@@ -85,7 +78,7 @@
         <div class="room-top"><div><p class="eyebrow">${room.name}</p><h3>${occupied ? "Tem gente tomando banho" : "Chuveiro livre"}</h3></div>
           <span class="status ${occupied ? "status-busy" : "status-free"}"><i></i>${occupied ? "EM USO" : "LIVRE"}</span></div>
         ${showerAvatar(occupied)}
-        ${occupied ? `<div class="room-meta"><strong data-timer="${room.updated_at}">⏱ ${elapsed(room.updated_at)}</strong><span>${timeAgo(room.updated_at)}</span></div>` : `<div class="room-meta free-meta">${timeAgo(room.updated_at)}</div>`}
+        ${occupied ? `<div class="room-meta"><strong data-timer="${room.updated_at}">⏱ ${elapsed(room.updated_at)}</strong></div>` : ""}
         <button class="toggle ${occupied ? "release" : "start"}" data-id="${room.id}" ${changing ? "disabled" : ""}>
           ${changing ? "Atualizando…" : occupied ? "Liberar banheiro" : "Começar banho"}
         </button></article>`;
@@ -164,18 +157,43 @@
   }
 
   async function loadAll() {
-    const [r, q] = await Promise.all([
-      supabase.from("showers").select("*").order("id"),
-      supabase.from("waiting_queue").select("*").order("created_at", { ascending: true })
-    ]);
-    if (r.error) throw r.error;
-    if (q.error) throw q.error;
-    rooms = r.data || []; queue = q.data || [];
-    const wasReleased = previousRoomStates !== null && rooms.some(room => previousRoomStates.get(room.id) === true && !room.occupied);
-    previousRoomStates = new Map(rooms.map(room => [room.id, !!room.occupied]));
-    renderRooms(); renderQueue(wasReleased);
+    // Serializa leituras que chegam juntas durante eventos Realtime ou retomada do celular.
+    if (loadPromise) { refreshQueued = true; return loadPromise; }
+    loadPromise = (async () => {
+      const [r, q] = await Promise.all([
+        supabase.from("showers").select("*").order("id"),
+        supabase.from("waiting_queue").select("*").order("created_at", { ascending: true })
+      ]);
+      if (r.error) throw r.error;
+      if (q.error) throw q.error;
+      rooms = r.data || []; queue = q.data || [];
+      const wasReleased = previousRoomStates !== null && rooms.some(room => previousRoomStates.get(room.id) === true && !room.occupied);
+      previousRoomStates = new Map(rooms.map(room => [room.id, !!room.occupied]));
+      renderRooms(); renderQueue(wasReleased);
+    })();
+    try { return await loadPromise; }
+    finally {
+      loadPromise = null;
+      if (refreshQueued) {
+        refreshQueued = false;
+        queueMicrotask(() => loadAll().catch(handleRefreshError));
+      }
+    }
   }
 
+  function handleRefreshError(error) {
+    console.error(error);
+    connectionEl.textContent = "Sem sincronização · tentando novamente";
+    connectionEl.classList.remove("connected");
+  }
+
+  function syncWhenVisible() {
+    if (document.visibilityState !== "visible") return;
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      loadAll().then(() => { connectionEl.textContent = "Conectado · ao vivo"; connectionEl.classList.add("connected"); }).catch(handleRefreshError);
+    }, 250);
+  }
   async function toggleRoom(id) {
     const room = rooms.find(r => r.id === id); if (!room || busy.has(id)) return;
     if (room.occupied && !window.confirm("Liberar este banheiro?")) return;
@@ -228,12 +246,31 @@
     catch (e) { console.error(e); connectionEl.textContent = "Erro de conexão"; roomsEl.innerHTML = `<div class="setup-message">Não foi possível carregar. Execute o arquivo supabase-v2.sql no SQL Editor.</div>`; return; }
 
     supabase.channel("banho-livre-v2")
-      .on("postgres_changes", { event: "*", schema: "public", table: "showers" }, () => loadAll().catch(console.error))
-      .on("postgres_changes", { event: "*", schema: "public", table: "waiting_queue" }, () => loadAll().catch(console.error))
+      .on("postgres_changes", { event: "*", schema: "public", table: "showers" }, () => loadAll().catch(handleRefreshError))
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiting_queue" }, () => loadAll().catch(handleRefreshError))
       .subscribe(status => {
-        if (status === "SUBSCRIBED") { connectionEl.textContent = "Conectado · ao vivo"; connectionEl.classList.add("connected"); }
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { connectionEl.textContent = "Reconectando…"; connectionEl.classList.remove("connected"); }
+        if (status === "SUBSCRIBED") {
+          connectionEl.textContent = "Conectado · ao vivo";
+          connectionEl.classList.add("connected");
+          syncWhenVisible();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          connectionEl.textContent = "Reconectando…";
+          connectionEl.classList.remove("connected");
+        }
       });
+
+    // O navegador pode suspender WebSocket e JavaScript quando a tela apaga.
+    document.addEventListener("visibilitychange", syncWhenVisible);
+    window.addEventListener("pageshow", syncWhenVisible);
+    window.addEventListener("focus", syncWhenVisible);
+    window.addEventListener("online", syncWhenVisible);
+
+    // Consulta de segurança a cada 15 segundos, somente enquanto a página está visível.
+    setInterval(() => {
+      if (document.visibilityState === "visible") loadAll().catch(handleRefreshError);
+    }, 15000);
+
+    // Atualiza apenas o cronômetro do banho em andamento.
     setInterval(() => {
       roomsEl.querySelectorAll("[data-timer]").forEach(el => { el.textContent = `⏱ ${elapsed(el.dataset.timer)}`; });
     }, 1000);
