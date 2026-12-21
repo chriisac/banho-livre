@@ -2,10 +2,6 @@
 
 Painel compartilhado para quatro chuveiros, com fila anônima, três avatares, timers e avisos.
 
-## Disposição visual dos quartos
-
-A grade representa a casa: na coluna esquerda, suíte 3 em cima da suíte 1; na coluna direita, suíte 4 em cima da suíte 2. Em telas muito estreitas, a ordem vertical é 3, 1, 4, 2.
-
 ## O que mudou
 - Temporizador de duração do banho e indicação de última atualização.
 - Confirmação antes de liberar um banheiro.
