@@ -54,15 +54,6 @@
       </svg><div class="towel"></div></div>`;
   }
 
-  function elapsed(iso) {
-    if (!iso) return "";
-    const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-    const mins = Math.floor(seconds / 60), hrs = Math.floor(mins / 60);
-    if (hrs) return `${hrs}h ${mins % 60}min`; 
-    if (mins) return `${mins} min`;
-    return `${seconds}s`;
-  }
-
   function updateSummary() {
     const occupied = rooms.filter(r => r.occupied).length, free = rooms.length - occupied;
     if (!rooms.length) { summaryTitle.textContent = "Aguardando os banheiros"; summarySubtitle.textContent = "A situação aparecerá aqui."; }
@@ -78,7 +69,6 @@
         <div class="room-top"><div><p class="eyebrow">${room.name}</p><h3>${occupied ? "Tem gente tomando banho" : "Chuveiro livre"}</h3></div>
           <span class="status ${occupied ? "status-busy" : "status-free"}"><i></i>${occupied ? "EM USO" : "LIVRE"}</span></div>
         ${showerAvatar(occupied)}
-        ${occupied ? `<div class="room-meta"><strong data-timer="${room.updated_at}">⏱ ${elapsed(room.updated_at)}</strong></div>` : ""}
         <button class="toggle ${occupied ? "release" : "start"}" data-id="${room.id}" ${changing ? "disabled" : ""}>
           ${changing ? "Atualizando…" : occupied ? "Liberar banheiro" : "Começar banho"}
         </button></article>`;
@@ -269,10 +259,6 @@
       if (document.visibilityState === "visible") loadAll().catch(handleRefreshError);
     }, 15000);
 
-    // Atualiza apenas o cronômetro do banho em andamento.
-    setInterval(() => {
-      roomsEl.querySelectorAll("[data-timer]").forEach(el => { el.textContent = `⏱ ${elapsed(el.dataset.timer)}`; });
-    }, 1000);
   }
   start();
 })();
