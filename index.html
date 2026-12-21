@@ -1,50 +1,31 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10251f">
-  <title>Banho Livre</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251f"><title>Banho Livre</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 </head>
 <body>
   <main class="app">
-    <header class="top">
-      <div class="brand-mark" aria-hidden="true">✦</div>
-      <div>
-        <p class="eyebrow">PAINEL DA CASA</p>
-        <h1>Banho Livre</h1>
-      </div>
-      <div class="live"><span class="live-dot"></span> AO VIVO</div>
-    </header>
+    <header class="top"><div class="brand-mark">✦</div><div><p class="eyebrow">PAINEL DA CASA</p><h1>Banho Livre</h1></div><div class="live"><span class="live-dot"></span> AO VIVO</div></header>
+    <section class="intro"><p class="eyebrow">ORGANIZAÇÃO DOS BANHEIROS</p><h2>Vai tomar banho?</h2><p>Confira os chuveiros e veja quem está esperando.</p></section>
+    <section class="summary" aria-live="polite"><div class="summary-icon">🚿</div><div><strong id="summary-title">Carregando situação...</strong><p id="summary-subtitle">Conectando ao painel compartilhado</p></div></section>
+    <section id="rooms" class="rooms" aria-label="Situação dos quatro chuveiros"><div class="loading">Carregando os banheiros…</div></section>
 
-    <section class="intro">
-      <p class="eyebrow">ORGANIZAÇÃO DOS BANHEIROS</p>
-      <h2>Vai tomar banho?</h2>
-      <p>Confira se algum chuveiro está em uso antes de começar.</p>
+    <section class="queue-panel">
+      <div class="queue-heading"><div><p class="eyebrow">ESPERA COMPARTILHADA</p><h2>Fila do banho</h2></div><span class="queue-count" id="queue-count">AO VIVO</span></div>
+      <p class="queue-description">Entre na fila quando estiver esperando. Seu bonequinho representa este celular.</p>
+      <div id="avatar-picker" class="avatar-picker" aria-label="Escolha seu bonequinho"></div>
+      <div class="queue-actions"><button id="join-queue" class="join-button">＋ Entrar na fila</button><button id="leave-queue" class="leave-button" hidden>Sair da fila</button><button id="enable-notifications" class="notify-button">Ativar notificações</button></div>
+      <p id="queue-status" class="queue-status" aria-live="polite">Carregando fila…</p>
+      <div id="queue-list" class="queue-list"><div class="queue-empty">Carregando…</div></div>
     </section>
 
-    <section class="summary" aria-live="polite">
-      <div class="summary-icon">🚿</div>
-      <div>
-        <strong id="summary-title">Carregando situação...</strong>
-        <p id="summary-subtitle">Conectando ao painel compartilhado</p>
-      </div>
-    </section>
-
-    <section id="rooms" class="rooms" aria-label="Situação dos quatro chuveiros">
-      <div class="loading">Carregando os banheiros…</div>
-    </section>
-
-    <footer>
-      <span class="connection" id="connection">Conectando…</span>
-      <span>Atualização automática para todos</span>
-    </footer>
-    <p class="notice">Este painel é apenas um aviso de cortesia. Confirme visualmente antes de usar o chuveiro.</p>
+    <footer><span class="connection" id="connection">Conectando…</span><span>Atualização automática para todos</span></footer>
+    <p class="notice">O painel é um aviso de cortesia: não controla a instalação elétrica nem impede o uso simultâneo. Se o disjuntor desarmar, não contornem a proteção; peçam avaliação de um eletricista qualificado.</p>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
-</body>
-</html>
+</body></html>
