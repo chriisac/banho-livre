@@ -196,7 +196,6 @@
   }
   async function toggleRoom(id) {
     const room = rooms.find(r => r.id === id); if (!room || busy.has(id)) return;
-    if (room.occupied && !window.confirm("Liberar este banheiro?")) return;
     busy.add(id); renderRooms();
     let result;
     if (room.occupied) result = await supabase.rpc("release_shower", { p_shower_id: id });
